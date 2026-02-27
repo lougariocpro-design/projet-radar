@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Radar Robot</title>
+<style>
+  body { text-align:center; background:black; color:white; font-family:sans-serif; }
+  button { font-size:30px; padding:15px 25px; margin:10px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<h1>Radar Robot</h1>
+
+<!-- Radar Canvas -->
+<canvas id="radarCanvas" width="300" height="300" style="background:black; border-radius:50%; display:block; margin:auto;"></canvas>
+
+<br>
+
+<!-- Boutons direction -->
+<button onclick="connectBluetooth()">🔵 Connexion Bluetooth</button><br>
+<button onclick="sendCommand('L')">⬅️</button>
+<button onclick="sendCommand('F')">⬆️</button>
+<button onclick="sendCommand('B')">⬇️</button>
+<button onclick="sendCommand('R')">➡️</button>
+
+<script>
+let device;
+let characteristic;
+
+// Bluetooth
+async function connectBluetooth() {
+  device = await navigator.bluetooth.requestDevice({
+    acceptAllDevices:true,
+    optionalServices:['00001101-0000-1000-8000-00805f9b34fb']
+  });
+  const server = await device.gatt.connect();
+  const service = await server.getPrimaryService('00001101-0000-1000-8000-00805f9b34fb');
+  characteristic = await service.getCharacteristic('00001101-0000-1000-8000-00805f9b34fb');
+  alert("✅ Connecté !");
+}
+
+function sendCommand(cmd){
+  if(!characteristic){ alert("⚠️ Connecte le Bluetooth d'abord !"); return; }
+  const encoder = new TextEncoder();
+  characteristic.writeValue(encoder.encode(cmd));
+}
+
+// Radar Animation
+const canvas = document.getElementById("radarCanvas");
+const ctx = canvas.getContext("2d");
+const centerX = canvas.width/2;
+const centerY = canvas.height/2;
+let angle = 0;
+
+function drawRadar(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Cercles
+  ctx.strokeStyle="green";
+  for(let r=50;r<=150;r+=50){
+    ctx.beginPath();
+    ctx.arc(centerX,centerY,r,0,2*Math.PI);
+    ctx.stroke();
+  }
+
+  // Ligne radar
+  ctx.save();
+  ctx.translate(centerX,centerY);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.lineTo(150,0);
+  ctx.strokeStyle="lime";
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.restore();
+
+  angle += 0.03;
+  requestAnimationFrame(drawRadar);
+}
+
+drawRadar();
+</script>
+
+</body>
+</html>
